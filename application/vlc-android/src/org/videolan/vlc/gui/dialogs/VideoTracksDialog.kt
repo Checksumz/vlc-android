@@ -96,7 +96,8 @@ class VideoTracksDialog : VLCBottomSheetDialogFragment() {
                 binding.audioTracks.trackTitle.contentDescription = getString(R.string.talkback_audio_tracks)
             }
             playbackService.spuTracks?.let { trackList ->
-                if (!playbackService.hasRenderer()) {
+                // The VLC 4 engine can blend subtitles into the video while casting; VLC 3 can't
+                if (!playbackService.hasRenderer() || isVLC4()) {
                     val trackAdapter = TrackAdapter(generateTrackList(trackList), trackList.firstOrNull { it.getId() == playbackService.spuTrack }, getString(R.string.track_text))
                     trackAdapter.setOnTrackSelectedListener { track ->
                         trackSelectionListener.invoke(track.getId(), TrackType.SPU)
