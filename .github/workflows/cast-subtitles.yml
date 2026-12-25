@@ -1,0 +1,45 @@
+name: Build VLC 4 debug APK
+
+on:
+  push:
+    branches: [cast-subtitles]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    # Same image as VLC_ANDROID_IMAGE_40 in buildsystem/gitlab/.gitlab-ci.yml
+    container:
+      image: registry.videolan.org/vlc-debian-android:20260610055743
+      options: --user root
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      # Web interface for Remote Access; the app still builds without it
+      - name: Fetch Remote Access
+        continue-on-error: true
+        run: ./buildsystem/compile-remoteaccess.sh --main --download
+
+      # Mirrors the continuous-app-build-v4 job
+      - name: Set up sources and Gradle
+        run: |
+          # an identity is needed when VLC's own patches are applied with git am
+          git config --global user.name "CI"
+          git config --global user.email "ci@localhost"
+          ./buildsystem/compile.sh --init -vlc4
+
+      - name: Build
+        run: ./gradlew assembleDebug -PforceVlc4=true --stacktrace
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vlc4-cast-subtitles-debug
+          path: application/app/build/outputs/apk/**/*.apk
+          if-no-files-found: error
